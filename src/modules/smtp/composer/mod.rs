@@ -158,6 +158,15 @@ impl BodyComposer {
             .join("\n")
     }
 
+    /// Convert plain-text content into HTML so it can be merged into an HTML
+    /// reply/forward body when the original message has no HTML part.
+    pub fn plain_text_to_html(text: &str) -> String {
+        html_escape::encode_text(text)
+            .replace("\r\n", "\n")
+            .replace('\r', "\n")
+            .replace('\n', "<br>")
+    }
+
     pub fn generate_text(
         original_text: &str,
         reply_content: &str,
@@ -239,6 +248,13 @@ mod tests {
     use super::*; // Import the Reply struct and its methods
 
     // Test 1: Basic HTML with body content
+    #[test]
+    fn test_plain_text_to_html() {
+        let plain = "Hello <world>,\r\nline two\nline three";
+        let html = BodyComposer::plain_text_to_html(plain);
+        assert_eq!(html, "Hello &lt;world&gt;,<br>line two<br>line three");
+    }
+
     #[test]
     fn test_basic_html_body() {
         let html = r#"

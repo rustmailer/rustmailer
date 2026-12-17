@@ -268,9 +268,17 @@ impl ReplyEmailRequest {
         if self.include_original.unwrap_or_default() {
             if let Some(content) = EmailHandler::retrieve_message_content(account, envelope).await?
             {
-                if let Some(original_html) = content.html() {
+                let original_html = match content.html() {
+                    Some(html) => Some(Cow::Borrowed(html)),
+                    None if self.html.is_some() => content
+                        .plain()
+                        .map(|plain| Cow::Owned(BodyComposer::plain_text_to_html(plain))),
+                    None => None,
+                };
+
+                if let Some(original_html) = original_html {
                     let html = BodyComposer::generate_html(
-                        original_html,
+                        &original_html,
                         &self
                             .html
                             .clone()
